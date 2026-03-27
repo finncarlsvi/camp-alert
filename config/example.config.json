@@ -1,0 +1,35 @@
+{
+  "polling": {
+    "interval_minutes": 15,
+    "booking_horizon_weeks": 20,
+    "request_timeout_seconds": 20,
+    "max_retries": 3
+  },
+  "vpn": {
+    "enabled": false,
+    "proxy_url": "socks5h://user:pass@host:1080"
+  },
+  "notifications": {
+    "provider": "twilio_whatsapp",
+    "to": "whatsapp:+16503509335"
+  },
+  "search": {
+    "parks": [12],
+    "exclude_ada": true,
+    "overnight_only": true,
+    "check_in_weekdays": ["friday"],
+    "nights": 2,
+    "include_horse": false,
+    "exclude_rv": true
+  },
+  "blackout_weekends": [
+    {
+      "start": "2026-05-22",
+      "reason": "Memorial Day"
+    },
+    {
+      "start": "2026-07-03",
+      "reason": "Family event"
+    }
+  ]
+}
