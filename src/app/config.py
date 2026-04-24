@@ -24,15 +24,24 @@ class VPNConfig(BaseModel):
 
 
 class NotificationsConfig(BaseModel):
-    provider: Literal["twilio_whatsapp"]
-    to: str
+    provider: Literal["ntfy"]
+    topic: str
+    server: str = "https://ntfy.sh"
 
-    @field_validator("to")
+    @field_validator("topic")
     @classmethod
-    def validate_to(cls, value: str) -> str:
-        if not value.startswith("whatsapp:+"):
-            raise ValueError("notifications.to must start with 'whatsapp:+'")
-        return value
+    def validate_topic(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("notifications.topic must not be empty")
+        return stripped
+
+    @field_validator("server")
+    @classmethod
+    def validate_server(cls, value: str) -> str:
+        if not value.startswith(("http://", "https://")):
+            raise ValueError("notifications.server must start with http:// or https://")
+        return value.rstrip("/")
 
 
 VALID_WEEKDAYS = {"monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"}

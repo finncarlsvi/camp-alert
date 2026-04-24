@@ -44,8 +44,8 @@ def _config() -> AppConfig:
             },
             "vpn": {"enabled": False, "proxy_url": None},
             "notifications": {
-                "provider": "twilio_whatsapp",
-                "to": "whatsapp:+15551234567",
+                "provider": "ntfy",
+                "topic": "test-topic",
             },
             "search": {
                 "parks": [8],

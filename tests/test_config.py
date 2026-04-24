@@ -20,8 +20,8 @@ def test_load_config_success(tmp_path):
                 },
                 "vpn": {"enabled": True, "proxy_url": "socks5h://u:p@h:1080"},
                 "notifications": {
-                    "provider": "twilio_whatsapp",
-                    "to": "whatsapp:+15551234567",
+                    "provider": "ntfy",
+                    "topic": "test-topic",
                 },
                 "search": {
                     "parks": [3, 6, 8],
@@ -55,8 +55,8 @@ def test_load_config_invalid_parks(tmp_path):
                 },
                 "vpn": {"enabled": False, "proxy_url": None},
                 "notifications": {
-                    "provider": "twilio_whatsapp",
-                    "to": "whatsapp:+15551234567",
+                    "provider": "ntfy",
+                    "topic": "test-topic",
                 },
                 "search": {
                     "parks": [999],
@@ -77,7 +77,7 @@ def test_load_config_invalid_parks(tmp_path):
     assert "unsupported park IDs" in str(exc.value)
 
 
-def test_load_config_invalid_notification_to(tmp_path):
+def test_load_config_empty_notification_topic(tmp_path):
     path = tmp_path / "config.json"
     path.write_text(
         json.dumps(
@@ -89,7 +89,7 @@ def test_load_config_invalid_notification_to(tmp_path):
                     "max_retries": 3,
                 },
                 "vpn": {"enabled": False, "proxy_url": None},
-                "notifications": {"provider": "twilio_whatsapp", "to": "+15551234567"},
+                "notifications": {"provider": "ntfy", "topic": "   "},
                 "search": {
                     "parks": [3],
                     "exclude_ada": True,
@@ -106,7 +106,7 @@ def test_load_config_invalid_notification_to(tmp_path):
     with pytest.raises(ConfigLoadError) as exc:
         load_config(path)
 
-    assert "notifications.to" in str(exc.value)
+    assert "notifications.topic" in str(exc.value)
 
 
 def test_proxy_url_prefers_env_override(tmp_path, monkeypatch):
@@ -122,8 +122,8 @@ def test_proxy_url_prefers_env_override(tmp_path, monkeypatch):
                 },
                 "vpn": {"enabled": True, "proxy_url": "socks5h://config:1080"},
                 "notifications": {
-                    "provider": "twilio_whatsapp",
-                    "to": "whatsapp:+15551234567",
+                    "provider": "ntfy",
+                    "topic": "test-topic",
                 },
                 "search": {
                     "parks": [3],

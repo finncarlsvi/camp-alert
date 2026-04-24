@@ -3,7 +3,7 @@ FROM python:3.12-slim
 WORKDIR /app
 
 COPY pyproject.toml README.md ./
-RUN pip install --no-cache-dir beautifulsoup4 "httpx[socks]" pydantic python-dotenv tenacity twilio
+RUN pip install --no-cache-dir beautifulsoup4 "httpx[socks]" pydantic python-dotenv tenacity
 
 COPY src/ src/
 COPY config/ config/

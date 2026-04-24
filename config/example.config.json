@@ -10,8 +10,9 @@
     "proxy_url": "socks5h://user:pass@host:1080"
   },
   "notifications": {
-    "provider": "twilio_whatsapp",
-    "to": "whatsapp:+16503509335"
+    "provider": "ntfy",
+    "topic": "uvas-camping-CHANGE-ME-7x9k2",
+    "server": "https://ntfy.sh"
   },
   "search": {
     "parks": [12],

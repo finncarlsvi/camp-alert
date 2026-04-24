@@ -18,8 +18,8 @@ def _config() -> AppConfig:
             },
             "vpn": {"enabled": True, "proxy_url": "socks5h://config:1080"},
             "notifications": {
-                "provider": "twilio_whatsapp",
-                "to": "whatsapp:+15551234567",
+                "provider": "ntfy",
+                "topic": "test-topic",
             },
             "search": {
                 "parks": [3, 6, 8, 9, 12],

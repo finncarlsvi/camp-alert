@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 from datetime import date
-from types import SimpleNamespace
 
+import httpx
 import pytest
+import respx
 
 from app.config import AppConfig
 from app.notify import NotificationError, send_alert
@@ -21,8 +22,8 @@ def _config() -> AppConfig:
             },
             "vpn": {"enabled": False, "proxy_url": None},
             "notifications": {
-                "provider": "twilio_whatsapp",
-                "to": "whatsapp:+15551234567",
+                "provider": "ntfy",
+                "topic": "test-topic",
             },
             "search": {
                 "parks": [8],
@@ -51,37 +52,52 @@ def _campsite() -> CampsiteResult:
     )
 
 
-def test_send_alert_calls_twilio(monkeypatch):
-    called = {}
+@respx.mock
+def test_send_alert_posts_to_ntfy():
+    route = respx.post("https://ntfy.sh/test-topic").mock(
+        return_value=httpx.Response(
+            200,
+            json={"id": "abc123", "time": 0, "event": "message", "topic": "test-topic"},
+        )
+    )
 
-    class FakeMessages:
-        def create(self, **kwargs):
-            called.update(kwargs)
-            return SimpleNamespace(sid="SM123")
+    message_id = send_alert(_config(), _campsite())
 
-    class FakeClient:
-        def __init__(self, account_sid, auth_token):
-            assert account_sid == "sid"
-            assert auth_token == "token"
-            self.messages = FakeMessages()
-
-    monkeypatch.setenv("TWILIO_ACCOUNT_SID", "sid")
-    monkeypatch.setenv("TWILIO_AUTH_TOKEN", "token")
-    monkeypatch.setenv("TWILIO_WHATSAPP_FROM", "whatsapp:+14155238886")
-    monkeypatch.setattr("app.notify.Client", FakeClient)
-
-    sid = send_alert(_config(), _campsite())
-
-    assert sid == "SM123"
-    assert called["to"] == "whatsapp:+15551234567"
-    assert "Mt. Madonna County Park" in called["body"]
-    assert "park_idno=8" in called["body"]
+    assert message_id == "abc123"
+    assert route.called
+    request = route.calls.last.request
+    assert request.headers["Title"] == "Campsite available!"
+    assert request.headers["Priority"] == "4"
+    assert request.headers["Tags"] == "tent"
+    assert request.headers["Click"] == (
+        "https://gooutsideandplay.org/Index.asp?actiontype=camping&park_idno=8"
+    )
+    assert b"Mt. Madonna County Park" in request.content
+    assert b"Upper Loop 14" in request.content
 
 
-def test_send_alert_requires_env_vars(monkeypatch):
-    monkeypatch.delenv("TWILIO_ACCOUNT_SID", raising=False)
-    monkeypatch.delenv("TWILIO_AUTH_TOKEN", raising=False)
-    monkeypatch.delenv("TWILIO_WHATSAPP_FROM", raising=False)
+@respx.mock
+def test_send_alert_uses_custom_server():
+    config = _config()
+    config.notifications.server = "https://ntfy.example.com"
+    respx.post("https://ntfy.example.com/test-topic").mock(
+        return_value=httpx.Response(200, json={"id": "x"})
+    )
+
+    assert send_alert(config, _campsite()) == "x"
+
+
+@respx.mock
+def test_send_alert_raises_on_http_error():
+    respx.post("https://ntfy.sh/test-topic").mock(return_value=httpx.Response(500))
+
+    with pytest.raises(NotificationError):
+        send_alert(_config(), _campsite())
+
+
+@respx.mock
+def test_send_alert_raises_on_network_error():
+    respx.post("https://ntfy.sh/test-topic").mock(side_effect=httpx.ConnectError("boom"))
 
     with pytest.raises(NotificationError):
         send_alert(_config(), _campsite())
